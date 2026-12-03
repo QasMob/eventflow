@@ -1,0 +1,16 @@
+{
+  "name": "eventflow",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix services/event-service test && npm --prefix services/analytics-service test",
+    "test:unit": "npm --prefix services/event-service run test:unit && npm --prefix services/analytics-service run test:unit",
+    "test:coverage": "npm --prefix services/event-service run test:coverage && npm --prefix services/analytics-service run test:coverage",
+    "test:integration": "npm --prefix services/event-service run test:integration && npm --prefix services/analytics-service run test:integration",
+    "infra:up": "docker compose -f compose.test.yml up -d --wait",
+    "infra:down": "docker compose -f compose.test.yml down -v"
+  },
+  "dependencies": {
+    "nanoid": "^3.3.11",
+    "supertest": "^7.3.2"
+  }
+}
