@@ -6,8 +6,8 @@
     "start": "nodemon server.js",
     "test": "NODE_ENV=test jest --runInBand",
     "test:unit": "NODE_ENV=test jest --runInBand --testPathIgnorePatterns=integration",
-    "test:api": "NODE_ENV=test jest --runInBand --testPathPattern='(apiKey|health|eventIngest|eventRetrieval)'",
-    "test:integration": "NODE_ENV=test RUN_INTEGRATION=1 jest --runInBand --testPathPattern=integration",
+    "test:api": "NODE_ENV=test jest --runInBand --testPathPatterns='(apiKey|health|eventIngest|eventRetrieval)'",
+    "test:integration": "NODE_ENV=test RUN_INTEGRATION=1 jest --runInBand --testPathPatterns=integration",
     "test:coverage": "NODE_ENV=test jest --runInBand --coverage",
     "test:mutation": "NODE_ENV=test npx stryker run"
   },
