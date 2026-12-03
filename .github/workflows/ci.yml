@@ -1,0 +1,88 @@
+name: EventFlow tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  event-service:
+    name: Event service unit, API, and coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/event-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: services/event-service/package-lock.json
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: event-service-coverage
+          path: services/event-service/coverage
+
+  analytics-service:
+    name: Analytics service unit, API, and coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/analytics-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: services/analytics-service/package-lock.json
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: analytics-service-coverage
+          path: services/analytics-service/coverage
+
+  integration:
+    name: Isolated MongoDB, RabbitMQ, and Redis integration
+    runs-on: ubuntu-latest
+    env:
+      RUN_INTEGRATION: "1"
+      NODE_ENV: test
+      EVENT_TEST_MONGO_URL: mongodb://127.0.0.1:27017/eventflow_event_test
+      ANALYTICS_TEST_MONGO_URL: mongodb://127.0.0.1:27017/eventflow_analytics_test
+      RABBITMQ_URL: amqp://eventflow_test:eventflow_test@127.0.0.1:5673
+      REDIS_URL: redis://127.0.0.1:6380
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: |
+            services/event-service/package-lock.json
+            services/analytics-service/package-lock.json
+      - name: Start test infrastructure
+        run: docker compose -f compose.test.yml up -d --wait
+      - name: Install event-service dependencies
+        working-directory: services/event-service
+        run: npm ci
+      - name: Install analytics-service dependencies
+        working-directory: services/analytics-service
+        run: npm ci
+      - name: Run event-service integration tests
+        working-directory: services/event-service
+        run: npm run test:integration
+      - name: Run analytics-service integration tests
+        working-directory: services/analytics-service
+        run: npm run test:integration
+      - name: Stop test infrastructure
+        if: always()
+        run: docker compose -f compose.test.yml down -v

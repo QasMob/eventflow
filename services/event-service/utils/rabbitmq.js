@@ -31,5 +31,10 @@ async function connect(retries = 5, delay = 5000) {
 
 }
 
+function setChannelForTests(testChannel) {
+    channel = testChannel
+}
+
 exports.connect = connect
 exports.publishEvent = publishEvent
+exports.setChannelForTests = setChannelForTests

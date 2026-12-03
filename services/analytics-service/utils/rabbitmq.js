@@ -1,7 +1,7 @@
 const amqp = require('amqplib')
 const Event = require('../models/Event')
 
-let channel;
+let channel
 
 async function connect(retries = 5, delay = 5000) {
     for (let i = 0; i < retries; i++) {
@@ -12,25 +12,28 @@ async function connect(retries = 5, delay = 5000) {
             console.log('Connected to RabbitMQ')
             return
         } catch (err) {
-            console.log(`RabbitMQ not ready, retrying in ${delay/1000}s... (${i+1}/${retries})`)
+            console.log(`RabbitMQ not ready, retrying in ${delay / 1000}s... (${i + 1}/${retries})`)
             await new Promise(res => setTimeout(res, delay))
         }
     }
     throw new Error('Could not connect to RabbitMQ after retries')
 }
 
-function consumeEvent(){
-    channel.consume('events', async (msg) => {
-        const event = JSON.parse(msg.content.toString())
+async function handleEventMessage(msg) {
+    const event = JSON.parse(msg.content.toString())
+    await Event.create(event)
+    channel.ack(msg)
+}
 
-        const newEvent = await Event.create(event)
+function consumeEvent() {
+    return channel.consume('events', handleEventMessage)
+}
 
-        // rabbitmq wont remove a message from queue untill acknowledged
-
-        channel.ack(msg)
-
-    })
+function setChannelForTests(testChannel) {
+    channel = testChannel
 }
 
 exports.connect = connect
 exports.consumeEvent = consumeEvent
+exports.handleEventMessage = handleEventMessage
+exports.setChannelForTests = setChannelForTests

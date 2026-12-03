@@ -15,7 +15,9 @@ app.use(helmet())
 app.use(cookieParser())
 app.use(express.json({ limit: '10kb' }))
 app.use(hpp())
-app.use(morgan('dev'))
+if (process.env.NODE_ENV !== 'test') {
+    app.use(morgan('dev'))
+}
 app.use(cors())
 
 const limiterOptions = {
@@ -26,10 +28,9 @@ const limiterOptions = {
 
 const limiter = rateLimit(limiterOptions)
 
-app.use('/api', limiter)
-
-app.use('/api/v1/projects', projectRouter)
-app.use('/api/v1/events', eventRouter)
+if (process.env.NODE_ENV !== 'test') {
+    app.use('/api', limiter)
+}
 
 app.get('/api/v1/events/health', (req, res) => {
     res.status(200).json({
@@ -37,6 +38,9 @@ app.get('/api/v1/events/health', (req, res) => {
         message: 'api health endpoint'
     })
 })
+
+app.use('/api/v1/projects', projectRouter)
+app.use('/api/v1/events', eventRouter)
 
 app.use((req, res, next) => {
     res.status(404).json({
